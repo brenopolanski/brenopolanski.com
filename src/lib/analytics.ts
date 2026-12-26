@@ -10,7 +10,6 @@ export const ANALYTICS_EVENTS = {
   quoteOpen: 'quote_open',
   quoteLanguage: 'quote_language',
   quoteSourceClick: 'quote_source_click',
-  newsletterSubscribe: 'newsletter_subscribe',
   socialClick: 'social_click',
   resumeClick: 'resume_click',
   projectClick: 'project_click',

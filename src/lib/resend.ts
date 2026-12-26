@@ -12,121 +12,32 @@ const getResend = () => {
   return new Resend(ENV.RESEND.API_KEY)
 }
 
-const getAudienceId = () => {
-  validateEnv({ name: 'RESEND_AUDIENCE_ID', value: ENV.RESEND.AUDIENCE_ID })
-  return ENV.RESEND.AUDIENCE_ID as string
-}
-
-const isAlreadySubscribedError = (error: unknown) => {
-  const statusCode =
-    typeof error === 'object' && error !== null && 'statusCode' in error
-      ? error.statusCode
-      : undefined
-
-  return statusCode === 409 || /already exists/i.test(getErrorMessage(error))
-}
-
-interface SendEmailParams {
-  to: string[]
-  from: string
-  subject: string
-  react: React.ReactNode
-  scheduledAt?: string
-}
-
 /**
- * Sends an email using Resend
- * @param to - Array of email addresses to send the email to
- * @param from - Email address of the sender
- * @param subject - Subject of the email
- * @param react - React component to render in the email body
- * @param scheduledAt - Optional date and time to schedule the email to be sent
- * @returns Object containing the email details and success status
+ * Verifies that a webhook request was signed by Resend
+ * @param payload - The raw request body, exactly as received
+ * @param headers - The request headers containing the `svix-*` signature values
+ * @returns The verified webhook event, or null when the signature is invalid
  * @example
- * const result = await sendEmail({
- *   to: ['test@example.com'],
- *   from: 'hello@example.com',
- *   subject: 'Test Email',
- *   react: <div>Hello, world!</div>,
- * })
- * console.log(result) // { message: 'Email sent successfully', success: true }
+ * const event = await verifyResendWebhook(await request.text(), request.headers)
  */
-export const sendEmail = async ({ to, from, subject, react, scheduledAt }: SendEmailParams) => {
+export const verifyResendWebhook = async (payload: string, headers: Headers) => {
+  validateEnv({ name: 'RESEND_WEBHOOK_SECRET', value: ENV.RESEND.WEBHOOK_SECRET })
+  const resend = getResend()
+
   try {
-    const msg = {
-      to,
-      from,
-      subject,
-      react,
-      // ref: https://resend.com/docs/dashboard/emails/schedule-email#1-schedule-using-natural-language
-      ...(scheduledAt && { scheduledAt }),
-    }
-
-    let data = null
-
-    if (isProd) {
-      data = await getResend().emails.send(msg)
-    }
-
-    console.log('Email sent successfully', JSON.stringify(data))
-
-    return { message: 'Email sent successfully', success: true }
-  } catch (error) {
-    console.error('Error sending email:', error)
-
-    return {
-      error: getErrorMessage(error),
-      success: false,
-    }
-  }
-}
-
-/**
- * Adds an email to the Resend newsletter audience
- * @param email - The email address to add
- * @returns Object containing the result message and success status
- * @example
- * const result = await addContactToAudience('test@example.com')
- * console.log(result) // { message: 'Contact added successfully', success: true }
- */
-export const addContactToAudience = async (email: string) => {
-  try {
-    if (!isProd) {
-      console.log('Skipped adding contact in non-prod', email)
-
-      return { message: 'Contact added successfully', success: true }
-    }
-
-    const { data, error } = await getResend().contacts.create({
-      audienceId: getAudienceId(),
-      email,
-      unsubscribed: false,
+    return resend.webhooks.verify({
+      payload,
+      headers: {
+        id: headers.get('svix-id') ?? '',
+        timestamp: headers.get('svix-timestamp') ?? '',
+        signature: headers.get('svix-signature') ?? '',
+      },
+      webhookSecret: ENV.RESEND.WEBHOOK_SECRET as string,
     })
-
-    if (error) {
-      if (isAlreadySubscribedError(error)) {
-        return { message: 'Contact already subscribed', success: true }
-      }
-
-      console.error('Error adding contact:', error)
-
-      return { error: error.message, success: false }
-    }
-
-    console.log('Contact added successfully', JSON.stringify(data))
-
-    return { message: 'Contact added successfully', success: true }
   } catch (error) {
-    console.error('Error adding contact:', error)
+    console.error('Invalid Resend webhook signature:', getErrorMessage(error))
 
-    if (isAlreadySubscribedError(error)) {
-      return { message: 'Contact already subscribed', success: true }
-    }
-
-    return {
-      error: getErrorMessage(error),
-      success: false,
-    }
+    return null
   }
 }
 
