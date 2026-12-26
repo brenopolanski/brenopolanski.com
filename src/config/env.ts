@@ -4,6 +4,7 @@ export const ENV = {
   NODE_ENV: process.env.NODE_ENV,
   RESEND: {
     API_KEY: process.env.RESEND_API_KEY,
+    WEBHOOK_SECRET: process.env.RESEND_WEBHOOK_SECRET,
   },
 }
 

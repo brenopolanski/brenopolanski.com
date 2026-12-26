@@ -12,6 +12,35 @@ const getResend = () => {
   return new Resend(ENV.RESEND.API_KEY)
 }
 
+/**
+ * Verifies that a webhook request was signed by Resend
+ * @param payload - The raw request body, exactly as received
+ * @param headers - The request headers containing the `svix-*` signature values
+ * @returns The verified webhook event, or null when the signature is invalid
+ * @example
+ * const event = await verifyResendWebhook(await request.text(), request.headers)
+ */
+export const verifyResendWebhook = async (payload: string, headers: Headers) => {
+  validateEnv({ name: 'RESEND_WEBHOOK_SECRET', value: ENV.RESEND.WEBHOOK_SECRET })
+  const resend = getResend()
+
+  try {
+    return resend.webhooks.verify({
+      payload,
+      headers: {
+        id: headers.get('svix-id') ?? '',
+        timestamp: headers.get('svix-timestamp') ?? '',
+        signature: headers.get('svix-signature') ?? '',
+      },
+      webhookSecret: ENV.RESEND.WEBHOOK_SECRET as string,
+    })
+  } catch (error) {
+    console.error('Invalid Resend webhook signature:', getErrorMessage(error))
+
+    return null
+  }
+}
+
 interface ForwardReceivedEmailParams {
   emailId: string
   from: string

@@ -2,29 +2,22 @@ import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 
 import { siteConfig } from '@/config/site'
-import { forwardReceivedEmail } from '@/lib/resend'
-
-interface ResendInboundEvent {
-  type: string
-  data?: {
-    email_id?: string
-    from?: string
-    to?: string[]
-  }
-}
+import { forwardReceivedEmail, verifyResendWebhook } from '@/lib/resend'
 
 export async function POST(request: NextRequest) {
   try {
-    const event = (await request.json()) as ResendInboundEvent
+    const event = await verifyResendWebhook(await request.text(), request.headers)
 
-    if (event.type !== 'email.received' || !event.data?.email_id) {
+    if (!event) {
+      return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
+    }
+
+    if (event.type !== 'email.received') {
       return NextResponse.json({})
     }
 
     const contact = siteConfig.author.emails.contact.toLowerCase()
-    const isContactInbox = (event.data.to ?? []).some(
-      (address) => address.toLowerCase() === contact,
-    )
+    const isContactInbox = event.data.to.some((address) => address.toLowerCase() === contact)
 
     if (!isContactInbox) {
       return NextResponse.json({})
