@@ -208,7 +208,7 @@ content:
         - jQuery UI
 
   education:
-    - institution: Facisa - Faculdade de Ciências Sociais e Aplicadas
+    - institution: Unifacisa Centro Universitário
       degree: Bachelor
       area: Information Systems
       startDate: '2009'
@@ -252,6 +252,7 @@ content:
       level: Intermediate
       keywords:
         - Node.js
+        - Express.js
         - Fastify
         - NestJS
         - FastAPI
@@ -298,14 +299,15 @@ content:
       level: Intermediate
       keywords:
         - React Native
-        - Flutter (learning)
+        - Expo
+        - Flutter
     - name: Backend Services
       level: Intermediate
       keywords:
         - Firebase
         - Supabase
         - Drizzle ORM
-        - Prisma
+        - Prisma ORM
     - name: Testing
       level: Advanced
       keywords:
@@ -314,6 +316,7 @@ content:
         - Vitest
         - Cypress
         - Playwright
+        - Maestro
         - TestCafe
     - name: Tooling
       level: Advanced
