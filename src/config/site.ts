@@ -23,7 +23,7 @@ export const siteConfig = {
     url: siteUrl,
     emails: {
       personal: 'breno.polanski@gmail.com',
-      newsletter: 'hi@brenopolanski.com',
+      contact: 'hi@brenopolanski.com',
     },
   },
   keywords: [

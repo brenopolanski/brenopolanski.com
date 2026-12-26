@@ -21,18 +21,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({})
     }
 
-    const newsletter = siteConfig.author.emails.newsletter.toLowerCase()
-    const isNewsletterInbox = (event.data.to ?? []).some(
-      (address) => address.toLowerCase() === newsletter,
+    const contact = siteConfig.author.emails.contact.toLowerCase()
+    const isContactInbox = (event.data.to ?? []).some(
+      (address) => address.toLowerCase() === contact,
     )
 
-    if (!isNewsletterInbox) {
+    if (!isContactInbox) {
       return NextResponse.json({})
     }
 
     const result = await forwardReceivedEmail({
       emailId: event.data.email_id,
-      from: siteConfig.author.emails.newsletter,
+      from: siteConfig.author.emails.contact,
       to: siteConfig.author.emails.personal,
       originalFrom: event.data.from,
     })
